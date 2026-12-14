@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import math
 import os
 import posixpath
 import re
@@ -8,8 +9,9 @@ import urllib.parse as u
 import urllib.request as r
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-OWNER = os.environ["TS_OWNER"].lower()
-ORIGIN = os.environ["MOONRAKER_URL"].rstrip("/")
+OWNER = os.getenv("TS_OWNER", "").lower()
+ORIGIN = os.getenv("MOONRAKER_URL", "").rstrip("/")
+SPOOLMAN = os.getenv("SPOOLMAN_URL", "").rstrip("/")
 ACTIVE = {"printing", "paused", "complete", "error"}
 
 
@@ -21,8 +23,8 @@ class NoRedirect(r.HTTPRedirectHandler):
 http = r.build_opener(r.ProxyHandler({}), NoRedirect())
 
 
-def read(path, limit):
-    with http.open(ORIGIN + path, timeout=3) as data:
+def read(path, limit, base=ORIGIN, timeout=3):
+    with http.open(base + path, timeout=timeout) as data:
         raw = data.read(limit + 1)
         if len(raw) > limit:
             raise ValueError("too large")
@@ -33,8 +35,63 @@ def api(path):
     return json.loads(read(path, 256 * 1024))["result"]
 
 
-def job():
-    s = api("/printer/objects/query?print_stats&virtual_sdcard&display_status")["status"]
+def spool_slots(config, inventory):
+    def value(key, i):
+        values = config.get(key)
+        return values[i] if isinstance(values, list) and i < len(values) else None
+
+    slots = []
+    for i in range(4):
+        loaded = value("filament_exist", i)
+        rgba, vendor, material = (value(k, i) for k in ("filament_color_rgba", "filament_vendor", "filament_type"))
+        slot = {"loaded": loaded if isinstance(loaded, bool) else None}
+        slots.append(slot)
+        if loaded is not True or not isinstance(rgba, str) or not re.fullmatch(r"[0-9a-fA-F]{8}", rgba):
+            continue
+        rgb = rgba[:6].upper()
+        slot["color"] = rgb
+        if not isinstance(vendor, str) or not isinstance(material, str) or not vendor or not material:
+            continue
+        matches = []
+        for spool in inventory:
+            f = spool.get("filament") or {}
+            name = (f.get("vendor") or {}).get("name") or ""
+            if (not spool.get("archived") and
+                    (f.get("color_hex") or "").upper() == rgb and
+                    name.casefold() == vendor.casefold() and
+                    (f.get("material") or "").casefold() == material.casefold()):
+                matches.append(spool)
+        if len(matches) == 1:
+            grams = matches[0].get("remaining_weight")
+            if isinstance(grams, (int, float)) and math.isfinite(grams) and 0 <= grams <= 100000:
+                slot["grams"] = round(grams)
+                slot["_match"] = matches[0]["id"]
+    # Do not assign one inventory record to two physical heads.
+    for slot in slots:
+        match = slot.get("_match")
+        if match is not None and sum(other.get("_match") == match for other in slots) != 1:
+            slot.pop("grams", None)
+    for slot in slots:
+        slot.pop("_match", None)
+    return slots
+
+
+def inventory():
+    if SPOOLMAN:
+        try:
+            rows = json.loads(read("/api/v1/spool?limit=1000", 2 * 1024 * 1024, SPOOLMAN, 1.5))
+            if isinstance(rows, list) and len(rows) < 1000:
+                return rows
+        except (OSError, ValueError, TypeError):
+            pass
+    return []
+
+
+def job(with_slots=False):
+    items = "print_stats&virtual_sdcard&display_status"
+    if with_slots:
+        items += "&print_task_config=filament_exist,filament_vendor,filament_type,filament_color_rgba"
+    s = api("/printer/objects/query?" + items)["status"]
     p = s["print_stats"]
     filename = p.get("filename") or ""
     if p.get("state") not in ACTIVE:
@@ -50,6 +107,7 @@ def job():
         },
         "virtual_sdcard": {"progress": (s.get("virtual_sdcard") or {}).get("progress")},
         "display_status": {"progress": (s.get("display_status") or {}).get("progress")},
+        **({"widget_spools": spool_slots(s.get("print_task_config") or {}, inventory())} if with_slots else {}),
     }
 
 
@@ -91,7 +149,7 @@ class Handler(BaseHTTPRequestHandler):
         if path != "/status" and not match:
             return self.send(404)
         try:
-            filename, key, state = job()
+            filename, key, state = job(with_slots=path == "/status")
             if path == "/status":
                 return self.send(200, json.dumps({"result": {"status": state}}).encode(), "application/json")
             if not key or match[1] != key:
@@ -104,4 +162,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(502)
 
 
-ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+if __name__ == "__main__":
+    if not OWNER or not ORIGIN:
+        raise SystemExit("TS_OWNER and MOONRAKER_URL are required")
+    ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()

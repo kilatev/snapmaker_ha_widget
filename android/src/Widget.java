@@ -7,6 +7,7 @@ import android.content.*;
 import android.graphics.*;
 import android.util.Log;
 import android.widget.RemoteViews;
+import org.json.JSONObject;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.concurrent.*;
@@ -106,6 +107,25 @@ public final class Widget extends AppWidgetProvider {
         return image;
     }
 
+    private static final int[] SPOOL_ICONS={R.id.spool0,R.id.spool1,R.id.spool2,R.id.spool3};
+    private static final int[] SPOOL_TEXT={R.id.spoolText0,R.id.spoolText1,R.id.spoolText2,R.id.spoolText3};
+
+    private static Bitmap spoolIcon(String rgb,boolean loaded) {
+        Bitmap image=Bitmap.createBitmap(42,42,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(image);
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(loaded && rgb.matches("[0-9a-fA-F]{6}") ? Color.parseColor("#"+rgb) : 0xFF344850);
+        canvas.drawCircle(21,21,15,paint);
+        paint.setColor(0xFF9BAEB2);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(2);
+        canvas.drawCircle(21,21,15,paint);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(ModelPalette.PANEL);
+        canvas.drawCircle(21,21,4,paint);
+        return image;
+    }
+
     static RemoteViews view(Context c) { return view(c,false); }
 
     private static RemoteViews view(Context c,boolean refreshing) {
@@ -136,6 +156,18 @@ public final class Widget extends AppWidgetProvider {
                 t.append("Слой ").append(d.layer).append(" / ").append(d.layers);
             }
             v.setTextViewText(R.id.details,t.length()==0 ? "Snapmaker U1":t.toString());
+        }
+        for(int i=0;i<4;i++) {
+            JSONObject slot=d==null || d.spools==null ? null : d.spools.optJSONObject(i);
+            boolean loaded=slot!=null && slot.optBoolean("loaded");
+            boolean empty=slot!=null && Boolean.FALSE.equals(slot.opt("loaded"));
+            int grams=loaded ? slot.optInt("grams",-1) : -1;
+            String value=grams>=0 ? "≈"+grams+" г" : "—";
+            String rgb=loaded ? slot.optString("color") : "";
+            v.setImageViewBitmap(SPOOL_ICONS[i],spoolIcon(rgb,loaded));
+            v.setTextViewText(SPOOL_TEXT[i],(i+1)+" "+value);
+            v.setContentDescription(SPOOL_TEXT[i],"Катушка "+(i+1)+": "+
+                (empty ? "пусто" : grams>=0 ? "по Spoolman примерно "+grams+" граммов" : "остаток неизвестен"));
         }
         if(d!=null && d.image!=null) v.setImageViewBitmap(R.id.preview,d.image);
         int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;

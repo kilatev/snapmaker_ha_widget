@@ -21,6 +21,8 @@ The output is `android/out/snapmaker-u1-widget.apk`. On first build the script c
 
 Run `bridge.py` with `MOONRAKER_URL` set to your printer's URL and `TS_OWNER` set to your Tailscale login. Place it behind private Tailscale Serve; only the trusted proxy may reach the backend because it supplies the identity header. Do not expose port 8080 directly or use Funnel. The app expects the private URL with the `/u1-widget` prefix.
 
+Version 1.5 shows configured spool colors. Optionally set `SPOOLMAN_URL` on the bridge for approximate remaining weight. A weight is displayed only for a unique non-archived inventory match by brand, material and exact color, and only if no second slot shares the match. This is not a measurement or RFID binding. Slots without a match show a dash. The bridge never writes to the printer or Spoolman.
+
 ## Palette test
 
 ```sh

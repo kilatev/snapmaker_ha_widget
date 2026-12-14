@@ -14,10 +14,11 @@ final class PrintData {
     final int percent, layer, layers, minutes;
     final Bitmap image;
     final int[] palette;
+    final JSONArray spools;
     final long time = System.currentTimeMillis();
 
-    PrintData(String s, String f, int p, int l, int ls, int m, Bitmap b, int[] colors) {
-        state=s; filename=f; percent=p; layer=l; layers=ls; minutes=m; image=b; palette=colors;
+    PrintData(String s, String f, int p, int l, int ls, int m, Bitmap b, int[] colors, JSONArray slots) {
+        state=s; filename=f; percent=p; layer=l; layers=ls; minutes=m; image=b; palette=colors; spools=slots;
     }
 
     static byte[] read(String base, String path, int limit) throws IOException {
@@ -48,7 +49,7 @@ final class PrintData {
             status=result(TAILNET,"/status").getJSONObject("status");
             remote=true;
         } catch (Exception offline) {
-            status=result(LAN,"/printer/objects/query?print_stats&virtual_sdcard&display_status").getJSONObject("status");
+            status=result(LAN,"/printer/objects/query?print_stats&virtual_sdcard&display_status&print_task_config=filament_exist,filament_color_rgba").getJSONObject("status");
             remote=false;
         }
         JSONObject stats=status.getJSONObject("print_stats");
@@ -67,7 +68,22 @@ final class PrintData {
             if(image==null) try { image=remote ? remotePreview(filename) : preview(filename); } catch(Exception ignored) { /* status remains usable */ }
         }
         int[] colors = old!=null && image!=null && image==old.image ? old.palette : palette(image);
-        return new PrintData(state,filename,percent,layer,layers,minutes,image,colors);
+        return new PrintData(state,filename,percent,layer,layers,minutes,image,colors,remote ? status.optJSONArray("widget_spools") : localSpools(status));
+    }
+
+    private static JSONArray localSpools(JSONObject status) throws JSONException {
+        JSONObject cfg=status.optJSONObject("print_task_config");
+        JSONArray slots=new JSONArray();
+        if(cfg==null) return slots;
+        JSONArray loaded=cfg.optJSONArray("filament_exist"), colors=cfg.optJSONArray("filament_color_rgba");
+        for(int i=0;i<4;i++) {
+            JSONObject slot=new JSONObject();
+            if(loaded!=null && loaded.opt(i) instanceof Boolean) slot.put("loaded",loaded.opt(i));
+            String rgba=colors==null ? "" : colors.optString(i);
+            if(rgba.matches("[0-9a-fA-F]{8}")) slot.put("color",rgba.substring(0,6));
+            slots.put(slot);
+        }
+        return slots;
     }
 
     private static int[] palette(Bitmap image) {

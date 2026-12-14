@@ -1,12 +1,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/card" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="14dp" android:background="@drawable/panel">
+    android:orientation="vertical" android:paddingHorizontal="10dp" android:paddingVertical="8dp" android:background="@drawable/panel">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
         <TextView android:id="@+id/status" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:text="SNAPMAKER U1" android:textStyle="bold" android:textSize="13sp" android:textColor="#62E6BC" android:maxLines="1"/>
         <TextView android:id="@+id/refreshTime" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textColor="#A9BDBF" android:textSize="12sp" android:paddingEnd="5dp"/>
-        <TextView android:id="@+id/refresh" android:layout_width="42dp" android:layout_height="34dp" android:gravity="center"
+        <TextView android:id="@+id/refresh" android:layout_width="42dp" android:layout_height="28dp" android:gravity="center"
             android:text="↻" android:textSize="24sp" android:textColor="#E7F5F1" android:contentDescription="Обновить статус"/>
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
@@ -16,10 +16,41 @@
             <TextView android:id="@+id/details" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2"
                 android:text="Нажми ↻, чтобы обновить" android:textColor="#A9BDBF" android:textSize="13sp"/>
         </LinearLayout>
-        <ImageView android:id="@+id/preview" android:layout_width="72dp" android:layout_height="62dp" android:layout_marginStart="6dp"
+        <ImageView android:id="@+id/preview" android:layout_width="64dp" android:layout_height="55dp" android:layout_marginStart="6dp"
             android:src="@drawable/icon" android:scaleType="fitCenter" android:contentDescription="Превью модели"/>
     </LinearLayout>
     <ImageView android:id="@+id/track" android:scaleType="fitXY"
         android:layout_width="match_parent" android:layout_height="7dp" android:layout_marginTop="8dp"
         android:contentDescription="Прогресс печати"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="24dp"
+        android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical|center_horizontal">
+            <ImageView android:id="@+id/spool0" android:layout_width="14dp" android:layout_height="14dp"
+                android:importantForAccessibility="no"/>
+            <TextView android:id="@+id/spoolText0" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="2dp" android:textColor="#E7F5F1" android:textSize="10sp" android:maxLines="1"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical|center_horizontal">
+            <ImageView android:id="@+id/spool1" android:layout_width="14dp" android:layout_height="14dp"
+                android:importantForAccessibility="no"/>
+            <TextView android:id="@+id/spoolText1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="2dp" android:textColor="#E7F5F1" android:textSize="10sp" android:maxLines="1"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical|center_horizontal">
+            <ImageView android:id="@+id/spool2" android:layout_width="14dp" android:layout_height="14dp"
+                android:importantForAccessibility="no"/>
+            <TextView android:id="@+id/spoolText2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="2dp" android:textColor="#E7F5F1" android:textSize="10sp" android:maxLines="1"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical|center_horizontal">
+            <ImageView android:id="@+id/spool3" android:layout_width="14dp" android:layout_height="14dp"
+                android:importantForAccessibility="no"/>
+            <TextView android:id="@+id/spoolText3" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="2dp" android:textColor="#E7F5F1" android:textSize="10sp" android:maxLines="1"/>
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>
