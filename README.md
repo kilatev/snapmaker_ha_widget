@@ -1,0 +1,31 @@
+# Snapmaker U1 Android widget
+
+A read-only Android home-screen widget for Snapmaker U1/Moonraker. Shows print progress, ETA, layer and a slicer thumbnail. Version 1.4 colors the progress bar and accents from the thumbnail while preserving warning colors; the optional notification remains native Android.
+
+## Build
+
+Use JDK 17+ and Android SDK platform 35 and Build Tools 35 with `aapt2`, `d8`, `zipalign` and `apksigner`. Also install Python 3, OpenSSL and zip. Set at least one endpoint:
+
+```sh
+export JAVA_HOME=/path/to/jdk
+export ANDROID_SDK_ROOT=/path/to/android-sdk
+export U1_LAN_URL=http://192.168.1.50:7125   # replace with your Moonraker URL
+# Optional, if running bridge.py:
+# export U1_TAILNET_URL=https://your-private-host.example/u1-widget
+bash android/build.sh
+```
+
+The output is `android/out/snapmaker-u1-widget.apk`. On first build the script creates a local signing key if one isn't present. Keep the key and password outside Git; reinstalling over an existing APK needs the same signing key. HTTP cleartext is allowed only for the configured LAN host.
+
+## Optional read-only Tailscale bridge
+
+Run `bridge.py` with `MOONRAKER_URL` set to your printer's URL and `TS_OWNER` set to your Tailscale login. Place it behind private Tailscale Serve; only the trusted proxy may reach the backend because it supplies the identity header. Do not expose port 8080 directly or use Funnel. The app expects the private URL with the `/u1-widget` prefix.
+
+## Palette test
+
+```sh
+cd android
+mkdir -p out/palette-test
+javac -d out/palette-test src/ModelPalette.java test/ModelPaletteCheck.java
+java -ea -cp out/palette-test net.gordpool.u1widget.ModelPaletteCheck
+```

@@ -1,0 +1,10 @@
+/android/out/
+/android/jdk/
+/android/sdk/
+*.apk
+*.p12
+*.pass
+*.jks
+*.keystore
+.env
+__pycache__/
