@@ -26,6 +26,12 @@ for key, value in values.items():
     schemes = ("http", "https") if key == "LAN" else ("https",)
     if url.scheme not in schemes or not url.hostname or url.username or url.password or url.query or url.fragment:
         raise SystemExit("Invalid U1_" + key + "_URL.")
+waste = os.environ.get("WASTE_API_URL", "").strip()
+if waste:
+    u = urlsplit(waste)
+    if u.scheme != "https" or not u.hostname or not u.path or u.username or u.password or u.query or u.fragment:
+        raise SystemExit("Invalid WASTE_API_URL.")
+values["WASTE"] = waste
 lan = urlsplit(values["LAN"])
 config = Path("out/build-res/xml/network_security.xml")
 tree = ET.parse(config)

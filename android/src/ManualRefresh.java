@@ -25,7 +25,7 @@ public final class ManualRefresh extends Service {
         Context c=getApplicationContext();
         Widget.render(c,true);
         Widget.IO.execute(()->{
-            try { Widget.refresh(c,true); }
+            try { Widget.refresh(c,true); Waste.refresh(c); }
             finally {
                 main.post(()->{
                     running=false;

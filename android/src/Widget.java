@@ -35,11 +35,13 @@ public final class Widget extends AppWidgetProvider {
 
     static void cancelIfUnused(Context c) {
         if(ids(c).length==0 && !PrintNotice.enabled(c)) c.getSystemService(JobScheduler.class).cancel(JOB);
+        Waste.ensureScheduled(c);
     }
 
     @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids) {
         ensureScheduled(c);
         render(c,false);
+        Waste.ensureScheduled(c);
         updateAsync(c);
     }
 
@@ -170,6 +172,7 @@ public final class Widget extends AppWidgetProvider {
                 (empty ? "пусто" : grams>=0 ? "по Spoolman примерно "+grams+" граммов" : "остаток неизвестен"));
         }
         if(d!=null && d.image!=null) v.setImageViewBitmap(R.id.preview,d.image);
+        Waste.render(c,v);
         int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
         v.setOnClickPendingIntent(R.id.refresh,PendingIntent.getForegroundService(c,1,new Intent(c,ManualRefresh.class),flags));
         v.setOnClickPendingIntent(R.id.card,PendingIntent.getActivity(c,2,new Intent(c,Main.class),flags));

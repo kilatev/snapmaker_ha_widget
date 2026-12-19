@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -58,10 +59,13 @@ public final class Main extends Activity {
             }
         });
         outer.addView(notice);
+        Button waste=new Button(this);waste.setText("Вывоз мусора и напоминания");
+        waste.setOnClickListener(v->startActivity(new Intent(this,WasteSettings.class)));
+        outer.addView(waste);
         TextView note=new TextView(this);
         note.setText("В приложении данные обновляются каждые 15 секунд. На рабочем столе Android решает, когда обновить автоматически; ↻ обновляет по нажатию. Вне дома включи Tailscale.");
         note.setTextSize(14); note.setTextColor(0xFFA9BDBF); outer.addView(note);
-        setContentView(outer); show();
+        ScrollView scroll=new ScrollView(this);scroll.addView(outer);setContentView(scroll); show();
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
         super.onRequestPermissionsResult(code,permissions,results);
@@ -78,8 +82,12 @@ public final class Main extends Activity {
         View v=Widget.view(this).apply(this,card);
         v.setOnClickListener(null);
         v.findViewById(R.id.refresh).setOnClickListener(w->{h.removeCallbacks(tick); tick.run();});
+        v.findViewById(R.id.wasteRow).setOnClickListener(w->startActivity(new Intent(this,WasteSettings.class)));
         card.addView(v);
     }
-    @Override protected void onStart() { super.onStart(); started=true; tick.run(); }
+    @Override protected void onStart() {
+        super.onStart(); started=true; tick.run();
+        Waste.IO.execute(()->{Waste.refresh(getApplicationContext());h.post(()->{if(started)show();});});
+    }
     @Override protected void onStop() { started=false; h.removeCallbacks(tick); super.onStop(); }
 }

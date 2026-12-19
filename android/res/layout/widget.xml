@@ -53,4 +53,7 @@
                 android:layout_marginStart="2dp" android:textColor="#E7F5F1" android:textSize="10sp" android:maxLines="1"/>
         </LinearLayout>
     </LinearLayout>
+    <TextView android:id="@+id/wasteRow" android:layout_width="match_parent" android:layout_height="22dp"
+        android:gravity="center_vertical" android:layout_marginTop="2dp" android:text="Мусор · настроить"
+        android:ellipsize="end" android:maxLines="1" android:textColor="#B6CBC8" android:textSize="11sp"/>
 </LinearLayout>

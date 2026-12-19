@@ -31,3 +31,9 @@ mkdir -p out/palette-test
 javac -d out/palette-test src/ModelPalette.java test/ModelPaletteCheck.java
 java -ea -cp out/palette-test net.gordpool.u1widget.ModelPaletteCheck
 ```
+
+## Waste calendar row (1.6)
+
+The existing printer widget also shows the next date for each bin. Tap the bottom row to set a private HTTPS calendar endpoint (for example `https://your-private-host.example/waste/api/v1/pickups`). You can prefill it locally with the optional `WASTE_API_URL` build variable. No household address or dates are stored in the repository.
+
+Enable native reminders in the calendar settings and grant Android notification permission. The app caches the dates and schedules local reminders around 19:00 Europe/Riga, two days and one day before pickup. Android can delay inexact alarms during battery saving. The last synced schedule is usable offline; turn on Tailscale for updates. Disable browser notifications on that phone if you want to avoid receiving both copies.
