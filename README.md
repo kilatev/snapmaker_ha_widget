@@ -37,3 +37,15 @@ java -ea -cp out/palette-test net.gordpool.u1widget.ModelPaletteCheck
 The existing printer widget also shows the next date for each bin. Tap the bottom row to set a private HTTPS calendar endpoint (for example `https://your-private-host.example/waste/api/v1/pickups`). You can prefill it locally with the optional `WASTE_API_URL` build variable. No household address or dates are stored in the repository.
 
 Enable native reminders in the calendar settings and grant Android notification permission. The app caches the dates and schedules local reminders around 19:00 Europe/Riga, two days and one day before pickup. Android can delay inexact alarms during battery saving. The last synced schedule is usable offline; turn on Tailscale for updates. Disable browser notifications on that phone if you want to avoid receiving both copies.
+
+
+## Remaining time from Home Assistant (1.7)
+
+Configure the existing bridge with `HA_URL` (the existing private/local Home Assistant URL),
+`HA_TOKEN` (an authorized HA access token kept only in the bridge's private environment),
+and `HA_REMAINING_ENTITY` (the verified U1 Card duration sensor, unit minutes). The bridge
+uses only a GET to that specific state entity; the token is never returned to the phone.
+It rejects unavailable, old or previous-job estimates. The Android widget and its print
+notification show the same estimate, rounded to minutes. If HA is unavailable, the
+estimate is omitted; progress/layer and other features still work, including direct LAN.
+No new services, ports, routing rules, printer writes, or HA restart are required.

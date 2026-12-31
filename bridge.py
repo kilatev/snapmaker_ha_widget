@@ -5,6 +5,8 @@ import math
 import os
 import posixpath
 import re
+import time
+from datetime import datetime
 import urllib.parse as u
 import urllib.request as r
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -12,6 +14,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 OWNER = os.getenv("TS_OWNER", "").lower()
 ORIGIN = os.getenv("MOONRAKER_URL", "").rstrip("/")
 SPOOLMAN = os.getenv("SPOOLMAN_URL", "").rstrip("/")
+HA = os.getenv("HA_URL", "").rstrip("/")
+HA_TOKEN = os.getenv("HA_TOKEN", "")
+HA_REMAINING = os.getenv("HA_REMAINING_ENTITY", "")
 ACTIVE = {"printing", "paused", "complete", "error"}
 
 
@@ -87,6 +92,34 @@ def inventory():
     return []
 
 
+def remaining_minutes(stats):
+    """Read HA's actual U1 ETA; never extrapolate from file progress."""
+    if stats.get("state") not in {"printing", "paused"} or not (HA and HA_TOKEN):
+        return None
+    if not re.fullmatch(r"sensor\.[a-z0-9_]+", HA_REMAINING):
+        return None
+    try:
+        # Fixed, configured HA endpoint; do not follow redirects or expose the token.
+        request = r.Request(HA + "/api/states/" + HA_REMAINING,
+                            headers={"Authorization": "Bearer " + HA_TOKEN})
+        with http.open(request, timeout=1.0) as response:
+            state = json.loads(response.read(16384))
+        if state.get("entity_id") != HA_REMAINING or state.get("attributes", {}).get("unit_of_measurement") != "min":
+            return None
+        now = time.time()
+        updated = datetime.fromisoformat(state["last_updated"].replace("Z", "+00:00")).timestamp()
+        duration = stats.get("total_duration")
+        if not isinstance(duration, (int, float)) or not math.isfinite(duration) or duration < 0:
+            return None
+        # Reject a stale estimate or one from before this print started.
+        if not now - min(120, duration) <= updated <= now + 5:
+            return None
+        minutes = float(state["state"])
+        return minutes if math.isfinite(minutes) and 0 <= minutes <= 10080 else None
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        return None
+
+
 def job(with_slots=False):
     items = "print_stats&virtual_sdcard&display_status"
     if with_slots:
@@ -107,7 +140,7 @@ def job(with_slots=False):
         },
         "virtual_sdcard": {"progress": (s.get("virtual_sdcard") or {}).get("progress")},
         "display_status": {"progress": (s.get("display_status") or {}).get("progress")},
-        **({"widget_spools": spool_slots(s.get("print_task_config") or {}, inventory())} if with_slots else {}),
+        **({"remaining_minutes": remaining_minutes(p), "widget_spools": spool_slots(s.get("print_task_config") or {}, inventory())} if with_slots else {}),
     }
 
 

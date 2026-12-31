@@ -24,7 +24,7 @@ final class PrintData {
     static byte[] read(String base, String path, int limit) throws IOException {
         if (base.isEmpty()) throw new IOException("Endpoint not configured");
         HttpURLConnection c = (HttpURLConnection) new URL(base+path).openConnection();
-        c.setConnectTimeout(base.equals(LAN) ? 900 : 2500); c.setReadTimeout(2200); c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(base.equals(LAN) ? 900 : 2500); c.setReadTimeout(base.equals(LAN) ? 2200 : 4500); c.setInstanceFollowRedirects(false);
         try {
             if (c.getResponseCode()!=200) throw new IOException("HTTP "+c.getResponseCode());
             try (InputStream in=c.getInputStream(); ByteArrayOutputStream out=new ByteArrayOutputStream()) {
@@ -60,8 +60,7 @@ final class PrintData {
         int percent=state.equals("complete") ? 100 : active && fraction>=0 ? (int)Math.round(Math.max(0,Math.min(fraction,1))*100) : -1;
         JSONObject info=stats.optJSONObject("info");
         int layer=info==null ? 0 : info.optInt("current_layer",0), layers=info==null ? 0 : info.optInt("total_layer",0);
-        double elapsed=stats.optDouble("print_duration",0);
-        int minutes=active && fraction>=.03 && fraction<1 && elapsed>0 ? (int)Math.ceil(elapsed*(1/fraction-1)/60) : -1;
+        int minutes=remainingMinutes(status,active);
         Bitmap image=null;
         if(!filename.isEmpty() && (active || state.equals("complete") || state.equals("error"))) {
             if(old!=null && filename.equals(old.filename)) image=old.image;
@@ -69,6 +68,11 @@ final class PrintData {
         }
         int[] colors = old!=null && image!=null && image==old.image ? old.palette : palette(image);
         return new PrintData(state,filename,percent,layer,layers,minutes,image,colors,remote ? status.optJSONArray("widget_spools") : localSpools(status));
+    }
+
+    static int remainingMinutes(JSONObject status, boolean active) {
+        double value=status.optDouble("remaining_minutes",Double.NaN);
+        return active && Double.isFinite(value) && value>=0 && value<=10080 ? (int)Math.round(value) : -1;
     }
 
     private static JSONArray localSpools(JSONObject status) throws JSONException {
